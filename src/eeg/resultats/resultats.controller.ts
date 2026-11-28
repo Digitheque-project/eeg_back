@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Controller,
   Post,
   Get,
@@ -89,17 +90,11 @@ export class ResultatsController {
   })
   @ApiParam({ name: 'id', description: 'ID du résultat EEG (EegResultat.id)' })
   @ApiBody({ type: RectifierResultatDto })
-  rectifierResultat(
-    @Param('id') id: string,
-    @Body() dto: RectifierResultatDto,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    const auteurId = req.user!.id;
-    return this.resultatsService.rectifierResultat(
-      id,
-      dto,
-      auteurId,
-      req.user!.role!,
+  rectifierResultat(): never {
+    // Les archives EEG sont définitives (28/11/2026) : plus aucune
+    // rectification, à la demande du service.
+    throw new ForbiddenException(
+      'Les résultats archivés ne sont plus modifiables.',
     );
   }
 }
