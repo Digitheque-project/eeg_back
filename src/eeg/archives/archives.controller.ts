@@ -20,6 +20,23 @@ export class ArchivesController {
     private readonly userLookup: UserLookupService,
   ) {}
 
+  // Filtre par nom de patient (28/11/2026) : les noms sont à l'Accueil, pas
+  // dans la base EEG. On résout donc les patients des demandes candidates,
+  // puis on garde celles dont le nom ou le prénom contient le texte cherché.
+  private async patientsCorrespondants(patientIds: (string | null)[], texte: string): Promise<Set<string>> {
+    const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const q = norm(texte);
+    const uniques = [...new Set(patientIds.filter((x): x is string => !!x))];
+    const trouves = await Promise.all(
+      uniques.map(async (id) => {
+        const p = await this.patientLookup.getPatientInfo(id).catch(() => null);
+        const nom = p ? norm(`${p.nom ?? ''} ${p.prenom ?? ''} ${p.prenom ?? ''} ${p.nom ?? ''}`) : '';
+        return nom.includes(q) ? id : null;
+      }),
+    );
+    return new Set(trouves.filter((x): x is string => !!x));
+  }
+
   @Get()
   @ApiOperation({
     summary: 'Archives EEG — résultats validés',
@@ -46,23 +63,6 @@ export class ArchivesController {
     status: 200,
     description: 'Liste paginée des résultats archivés',
   })
-  // Filtre par nom de patient (28/11/2026) : les noms sont à l'Accueil, pas
-  // dans la base EEG. On résout donc les patients des demandes candidates,
-  // puis on garde celles dont le nom ou le prénom contient le texte cherché.
-  private async patientsCorrespondants(patientIds: (string | null)[], texte: string): Promise<Set<string>> {
-    const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-    const q = norm(texte);
-    const uniques = [...new Set(patientIds.filter((x): x is string => !!x))];
-    const trouves = await Promise.all(
-      uniques.map(async (id) => {
-        const p = await this.patientLookup.getPatientInfo(id).catch(() => null);
-        const nom = p ? norm(`${p.nom ?? ''} ${p.prenom ?? ''} ${p.prenom ?? ''} ${p.nom ?? ''}`) : '';
-        return nom.includes(q) ? id : null;
-      }),
-    );
-    return new Set(trouves.filter((x): x is string => !!x));
-  }
-
   async getArchives(
     @Query('patientId') patientId?: string,
     @Query('numeroEEG') numeroEEG?: string,
