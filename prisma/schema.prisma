@@ -190,7 +190,6 @@ model EegResultat {
   etatEveil                    String?
   conditions                   String?
   noteComplementaireConclusion String?
-  noteComplementaireConduite   String?
 
   medecinValidateurId String?
   dateValidation      DateTime?

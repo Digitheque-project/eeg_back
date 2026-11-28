@@ -4,6 +4,9 @@ import { ResultatsService } from './resultats.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UploadClientService } from '../external/upload-client.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationExternalService } from '../external/notification-external.service';
+import { PrescriptionClientService } from '../external/prescription-client.service';
+import { PatientLookupService } from '../patients/patient-lookup.service';
 
 describe('ResultatsService', () => {
   let service: ResultatsService;
@@ -33,6 +36,9 @@ describe('ResultatsService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: UploadClientService, useValue: mockUploadClient },
         { provide: AuditService, useValue: mockAuditService },
+        { provide: NotificationExternalService, useValue: { sendNotification: jest.fn().mockResolvedValue(null) } },
+        { provide: PrescriptionClientService, useValue: { findDemandeEegById: jest.fn().mockResolvedValue(null) } },
+        { provide: PatientLookupService, useValue: { getPatientInfo: jest.fn().mockResolvedValue(null) } },
       ],
     }).compile();
 
@@ -140,7 +146,6 @@ describe('ResultatsService', () => {
       etatEveil: 'veille',
       conditions: null,
       noteComplementaireConclusion: null,
-      noteComplementaireConduite: null,
       demande: { patientId: 'PAT-001' },
     };
 
@@ -170,7 +175,6 @@ describe('ResultatsService', () => {
           etatEveil: 'sommeil',
           conditions: 'Patient endormi, artéfacts de mouvement',
           noteComplementaireConclusion: 'Contrôle à 3 mois',
-          noteComplementaireConduite: 'Adapter la posologie',
         } as any,
         'chef-001',
         'CHEF_SERVICE',
@@ -186,7 +190,6 @@ describe('ResultatsService', () => {
               etatEveil: 'sommeil',
               conditions: 'Patient endormi, artéfacts de mouvement',
               noteComplementaireConclusion: 'Contrôle à 3 mois',
-              noteComplementaireConduite: 'Adapter la posologie',
             }),
           }),
         }),
@@ -199,7 +202,6 @@ describe('ResultatsService', () => {
             etatEveil: 'sommeil',
             conditions: 'Patient endormi, artéfacts de mouvement',
             noteComplementaireConclusion: 'Contrôle à 3 mois',
-            noteComplementaireConduite: 'Adapter la posologie',
           }),
         }),
       );

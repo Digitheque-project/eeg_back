@@ -65,10 +65,6 @@ export class ArchiverResultatDto {
   @IsOptional()
   noteComplementaireConclusion?: string;
 
-  @IsString()
-  @IsOptional()
-  noteComplementaireConduite?: string;
-
   @IsBoolean()
   @IsOptional()
   estCritique?: boolean;

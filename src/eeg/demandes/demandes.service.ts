@@ -857,8 +857,6 @@ export class DemandesService {
       conditions: compteRendu.conditions ?? null,
       noteComplementaireConclusion:
         compteRendu.noteComplementaireConclusion ?? null,
-      noteComplementaireConduite:
-        compteRendu.noteComplementaireConduite ?? null,
       estCritique: compteRendu.estCritique ?? false,
       estImmutable: true,
       dateValidation: new Date(),
@@ -899,9 +897,14 @@ export class DemandesService {
     // close pour le service EEG, et plus aucune notification interne n'est
     // créée — c'est le prescripteur qui reçoit le résultat (critique ou non)
     // par la notification ci-dessous.
-    await this.prisma.eegNotification
-      .updateMany({ where: { demandeId: demandeMaj.id, type: { in: ['A_INTERPRETER', 'ALERTE_URGENTE'] }, lu: false }, data: { lu: true } })
-      .catch(() => undefined);
+    try {
+      await this.prisma.eegNotification.updateMany({
+        where: { demandeId: demandeMaj.id, type: { in: ['A_INTERPRETER', 'ALERTE_URGENTE'] }, lu: false },
+        data: { lu: true },
+      });
+    } catch {
+      /* non bloquant */
+    }
 
     // Le résultat revient au service qui a prescrit l'examen, pas à l'EEG lui-même.
     Promise.resolve(

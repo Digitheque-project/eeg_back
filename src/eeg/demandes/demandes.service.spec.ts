@@ -23,6 +23,7 @@ describe('DemandesService', () => {
     },
     eegNotification: {
       create: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
     },
@@ -449,7 +450,6 @@ describe('DemandesService', () => {
           etatEveil: 'veille',
           conditions: 'Patient calme, quelques artéfacts musculaires',
           noteComplementaireConclusion: 'À recontrôler dans 6 mois',
-          noteComplementaireConduite: 'Poursuivre le traitement',
         } as any,
         'chef-001',
         'CHEF_SERVICE',
@@ -461,7 +461,6 @@ describe('DemandesService', () => {
             etatEveil: 'veille',
             conditions: 'Patient calme, quelques artéfacts musculaires',
             noteComplementaireConclusion: 'À recontrôler dans 6 mois',
-            noteComplementaireConduite: 'Poursuivre le traitement',
           }),
         }),
       );
@@ -490,7 +489,6 @@ describe('DemandesService', () => {
             etatEveil: null,
             conditions: null,
             noteComplementaireConclusion: null,
-            noteComplementaireConduite: null,
           }),
         }),
       );

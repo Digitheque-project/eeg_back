@@ -162,7 +162,6 @@ export class ResultatsService {
       'etatEveil',
       'conditions',
       'noteComplementaireConclusion',
-      'noteComplementaireConduite',
     ] as const;
 
     const ancienneVersion: Record<string, string | null> = {};

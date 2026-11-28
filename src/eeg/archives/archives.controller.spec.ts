@@ -24,7 +24,6 @@ describe('ArchivesController', () => {
     etatEveil: 'veille',
     conditions: 'Patient calme',
     noteComplementaireConclusion: 'Contrôle à 6 mois',
-    noteComplementaireConduite: 'Poursuivre le traitement',
     estImmutable: true,
     dateValidation: new Date('2026-08-10T10:00:00.000Z'),
     medecinValidateurId: 'chef-001',
@@ -159,7 +158,6 @@ describe('ArchivesController', () => {
       etatEveil: 'veille',
       conditions: 'Patient calme',
       noteComplementaireConclusion: 'Contrôle à 6 mois',
-      noteComplementaireConduite: 'Poursuivre le traitement',
     });
   });
 

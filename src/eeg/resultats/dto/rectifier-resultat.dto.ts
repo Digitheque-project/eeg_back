@@ -81,8 +81,4 @@ export class RectifierResultatDto {
   @IsString()
   @IsOptional()
   noteComplementaireConclusion?: string;
-
-  @IsString()
-  @IsOptional()
-  noteComplementaireConduite?: string;
 }
