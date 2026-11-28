@@ -895,27 +895,13 @@ export class DemandesService {
     // une alerte pour le prescripteur ». Avant ce correctif, estCritique
     // n'avait aucune conséquence de notification, seulement lu passivement
     // dans /eeg/rapports/anomalies.
-    if (estCritique) {
-      try {
-        await this.prisma.eegNotification.create({
-          data: {
-            niveau: d.urgence,
-            type: 'ALERTE_CRITIQUE',
-            titre: 'Résultat EEG critique',
-            message: `${demandeMaj.numeroEEG} — résultat critique disponible, à prendre en compte immédiatement`,
-            patientId: demandeMaj.patientId,
-            demandeId: demandeMaj.id,
-            // Visible par tout le service (pas de rôle EEG "prescripteur") —
-            // l'alerte externe ci-dessous relaie vers le prescripteur.
-            roleCible: null,
-          },
-        });
-      } catch (error) {
-        this.logger.error(
-          `Échec création notification ALERTE_CRITIQUE pour ${demandeMaj.numeroEEG}: ${getErrorMessage(error)}`,
-        );
-      }
-    }
+    // Interprétation faite (28/11/2026) : l'alerte « à interpréter » est
+    // close pour le service EEG, et plus aucune notification interne n'est
+    // créée — c'est le prescripteur qui reçoit le résultat (critique ou non)
+    // par la notification ci-dessous.
+    await this.prisma.eegNotification
+      .updateMany({ where: { demandeId: demandeMaj.id, type: { in: ['A_INTERPRETER', 'ALERTE_URGENTE'] }, lu: false }, data: { lu: true } })
+      .catch(() => undefined);
 
     // Le résultat revient au service qui a prescrit l'examen, pas à l'EEG lui-même.
     Promise.resolve(

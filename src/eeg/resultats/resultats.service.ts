@@ -1,3 +1,6 @@
+import { NotificationExternalService } from '../external/notification-external.service';
+import { PrescriptionClientService } from '../external/prescription-client.service';
+import { PatientLookupService } from '../patients/patient-lookup.service';
 import {
   Injectable,
   NotFoundException,
@@ -15,6 +18,9 @@ export class ResultatsService {
     private readonly prisma: PrismaService,
     private readonly uploadClient: UploadClientService,
     private readonly auditService: AuditService,
+    private readonly notificationService: NotificationExternalService,
+    private readonly prescriptionClient: PrescriptionClientService,
+    private readonly patientLookup: PatientLookupService,
   ) {}
 
   // ─── Upload image tracé (PNG/JPG uniquement) ───────────────────────
@@ -124,7 +130,7 @@ export class ResultatsService {
   ) {
     const resultat = await this.prisma.eegResultat.findUnique({
       where: { id: resultatId },
-      include: { demande: { select: { patientId: true, numeroEEG: true } } },
+      include: { demande: { select: { patientId: true, numeroEEG: true, prescriptionSourceId: true, urgence: true } } },
     });
     if (!resultat) {
       throw new NotFoundException(`Résultat ${resultatId} introuvable`);
@@ -202,21 +208,26 @@ export class ResultatsService {
       detail: { type: 'rectification', motif: dto.motif, champs: Object.keys(nouvelleVersion) },
     });
 
-    // Un compte rendu déjà validé (donc potentiellement déjà consulté) vient
-    // d'être corrigé — contrairement à l'archivage initial, rien ne
-    // signalait ce changement jusqu'ici. Visible par tout le service EEG
-    // (roleCible null), comme l'alerte résultat critique.
-    await this.prisma.eegNotification.create({
-      data: {
-        niveau: 'NORMALE',
-        type: 'SYSTEME',
-        titre: 'Compte rendu rectifié',
-        message: `${resultat.demande.numeroEEG} — compte rendu corrigé (motif : ${dto.motif})`,
-        patientId: resultat.demande.patientId,
-        demandeId: resultat.demandeId,
-        roleCible: null,
-      },
-    });
+    // Compte rendu corrigé : c'est le prescripteur qui doit le savoir (il a
+    // peut-être déjà lu l'ancienne version), pas le service EEG (28/11/2026).
+    Promise.resolve(this.prescriptionClient.findDemandeEegById(resultat.demande.prescriptionSourceId ?? ''))
+      .then(async (source) => {
+        if (!source?.serviceIdSource) return null;
+        const pat = resultat.demande.patientId
+          ? await this.patientLookup.getPatientInfo(resultat.demande.patientId).catch(() => null)
+          : null;
+        const nom = [pat?.prenom, pat?.nom].filter(Boolean).join(' ').trim() || 'le patient';
+        return this.notificationService.sendNotification({
+          type: 'RESULTAT_DISPONIBLE',
+          motif: `Compte rendu EEG corrigé pour ${nom} (motif : ${dto.motif}) — à relire`,
+          urgence: resultat.demande.urgence,
+          sourceServiceId: source.serviceIdSource,
+          sourceServiceName: 'EEG',
+          patientId: resultat.demande.patientId,
+          sentAt: new Date().toISOString(),
+        });
+      })
+      .catch(() => undefined);
 
     return resultatMaj;
   }
