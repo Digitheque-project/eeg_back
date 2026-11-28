@@ -27,6 +27,7 @@ export class ArchivesController {
       'Retourne uniquement les résultats validés (estImmutable=true). Filtrable par patient, date, conclusion, numéro EEG.',
   })
   @ApiQuery({ name: 'patientId', required: false })
+  @ApiQuery({ name: 'patient', required: false, description: 'Nom ou prénom du patient' })
   @ApiQuery({ name: 'numeroEEG', required: false })
   @ApiQuery({ name: 'dateDebut', required: false, description: 'YYYY-MM-DD' })
   @ApiQuery({ name: 'dateFin', required: false, description: 'YYYY-MM-DD' })
@@ -45,9 +46,27 @@ export class ArchivesController {
     status: 200,
     description: 'Liste paginée des résultats archivés',
   })
+  // Filtre par nom de patient (28/11/2026) : les noms sont à l'Accueil, pas
+  // dans la base EEG. On résout donc les patients des demandes candidates,
+  // puis on garde celles dont le nom ou le prénom contient le texte cherché.
+  private async patientsCorrespondants(patientIds: (string | null)[], texte: string): Promise<Set<string>> {
+    const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const q = norm(texte);
+    const uniques = [...new Set(patientIds.filter((x): x is string => !!x))];
+    const trouves = await Promise.all(
+      uniques.map(async (id) => {
+        const p = await this.patientLookup.getPatientInfo(id).catch(() => null);
+        const nom = p ? norm(`${p.nom ?? ''} ${p.prenom ?? ''} ${p.prenom ?? ''} ${p.nom ?? ''}`) : '';
+        return nom.includes(q) ? id : null;
+      }),
+    );
+    return new Set(trouves.filter((x): x is string => !!x));
+  }
+
   async getArchives(
     @Query('patientId') patientId?: string,
     @Query('numeroEEG') numeroEEG?: string,
+    @Query('patient') patient?: string,
     @Query('dateDebut') dateDebut?: string,
     @Query('dateFin') dateFin?: string,
     @Query('conclusion') conclusion?: string,
@@ -79,6 +98,14 @@ export class ArchivesController {
     }
     if (conclusion) {
       where.conclusion = { contains: conclusion };
+    }
+    if (patient?.trim()) {
+      const candidats = await this.prisma.eegResultat.findMany({
+        where,
+        select: { id: true, demande: { select: { patientId: true } } },
+      });
+      const ok = await this.patientsCorrespondants(candidats.map((c) => c.demande.patientId), patient);
+      where.id = { in: candidats.filter((c) => ok.has(c.demande.patientId)).map((c) => c.id) };
     }
 
     const [total, resultats] = await Promise.all([
@@ -192,6 +219,7 @@ export class ArchivesController {
       "Retourne les demandes au statut ANNULEE (refus technicien ou annulation), pour qu'elles n'encombrent plus le fil de travail tout en restant consultables.",
   })
   @ApiQuery({ name: 'patientId', required: false })
+  @ApiQuery({ name: 'patient', required: false, description: 'Nom ou prénom du patient' })
   @ApiQuery({ name: 'numeroEEG', required: false })
   @ApiQuery({ name: 'dateDebut', required: false, description: 'YYYY-MM-DD' })
   @ApiQuery({ name: 'dateFin', required: false, description: 'YYYY-MM-DD' })
@@ -204,6 +232,7 @@ export class ArchivesController {
   async getArchivesAnnulees(
     @Query('patientId') patientId?: string,
     @Query('numeroEEG') numeroEEG?: string,
+    @Query('patient') patient?: string,
     @Query('dateDebut') dateDebut?: string,
     @Query('dateFin') dateFin?: string,
     @Query('page') page?: string,
@@ -224,6 +253,11 @@ export class ArchivesController {
         fin.setHours(23, 59, 59, 999);
         where.dateCreation.lte = fin;
       }
+    }
+    if (patient?.trim()) {
+      const candidats = await this.prisma.eegDemande.findMany({ where, select: { id: true, patientId: true } });
+      const ok = await this.patientsCorrespondants(candidats.map((c) => c.patientId), patient);
+      where.id = { in: candidats.filter((c) => c.patientId && ok.has(c.patientId)).map((c) => c.id) };
     }
 
     const [total, demandes] = await Promise.all([
