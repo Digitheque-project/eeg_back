@@ -6,9 +6,12 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { resolveIdentity } from './common/config/external-services.config';
 import { requestContext } from './common/request-context';
+import { NomsPatientsInterceptor } from './common/noms-patients.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Nom du patient lu en temps réel à l'Accueil (aucune copie fiable ici).
+  app.useGlobalInterceptors(new NomsPatientsInterceptor());
   void resolveIdentity();
   app.use((req: { headers: { authorization?: string } }, _res: unknown, next: () => void) =>
     requestContext.run({ authorization: req.headers.authorization }, next),
