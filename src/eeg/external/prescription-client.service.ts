@@ -31,6 +31,7 @@ export interface PrescriptionEegRawDto {
   dpm?: string;
   typeCrise?: string;
   dateDerniereCrise?: string;
+  medicamentsNeurologiques?: string;
   chuId?: string;
   serviceIdSource?: string;
   serviceIdDest?: string;
@@ -87,6 +88,7 @@ export interface PrescriptionEegDemandeFlat {
   dpm?: string;
   typeCrise?: string;
   dateDerniereCrise?: string;
+  medicamentsNeurologiques?: string;
 }
 
 // ─── Normalisation du champ urgence ──────────────────────────────────
@@ -142,6 +144,7 @@ function flattenPrescriptions(
     dpm: rx.dpm,
     typeCrise: rx.typeCrise,
     dateDerniereCrise: rx.dateDerniereCrise,
+    medicamentsNeurologiques: rx.medicamentsNeurologiques,
   }));
 }
 

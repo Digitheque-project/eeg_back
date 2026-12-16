@@ -136,6 +136,7 @@ export class ArchivesController {
               dpm: true,
               typeCrise: true,
               dateDerniereCrise: true,
+              medicamentsNeurologiques: true,
               prescripteurExterneNom: true,
               prescripteurExternePrenom: true,
               prescripteurExterne: true,

@@ -110,6 +110,8 @@ model EegDemande {
   dpm               String?
   typeCrise         String?
   dateDerniereCrise String?
+  // Médicaments neurologiques pris par le patient (champ libre du prescripteur)
+  medicamentsNeurologiques String?
 
   // Alertes et remarques libres saisies par le prescripteur — déjà
   // renvoyées par prescription_back (PrescriptionEegRawDto) mais jamais
